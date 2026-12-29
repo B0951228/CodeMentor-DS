@@ -1,0 +1,7 @@
+CodeMentor DS 練習程式1.0(操作)
+
+1：需要先到java檔案，啟動java檔案
+2：然後直接點開html檔案，即可試用。
+
+關閉JAVA程式：
+直接對終端機CTRL+C
