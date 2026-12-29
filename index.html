@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-tw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeMentor DS | 智慧分級提示與實戰打題訓練器</title>
+  <style>
+    :root {
+      --bg: #0f1318;        /* 柔和炭黑背景，不死黑也不刺眼 */
+      --panel: #161b22;     /* 主卡片底色 */
+      --panel-2: #1f2630;   /* 內嵌區塊與按鈕底色 */
+      --border: #2e3744;    /* 低對比邊框 */
+      --text: #dce3ec;      /* 柔白文字，避免純白光暈 */
+      --muted: #8b98a9;     /* 次要說明文字 */
+      --accent: #38d9a9;    /* 收斂後的護眼青綠（取代高飽和 #00ffc8） */
+      --danger: #e05a6d;    /* 柔和警示紅 */
+      --warn: #e5a93c;      /* 暖琥珀提示色 */
+      --ok: #45b87b;        /* 柔和通過綠 */
+      --mono: "Consolas", "Fira Code", "Courier New", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0d1716 0%, #16181d 100%);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      padding: 18px 22px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: var(--mono);
+    }
+
+    .badge strong { color: var(--accent); }
+    .badge.warn strong { color: var(--warn); }
+    .badge.danger strong { color: var(--danger); }
+
+    .conn-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+    }
+
+    .dot.err { background: var(--danger); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #07100e;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .panel.active { display: block; }
+
+    .panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .question-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-family: var(--mono);
+    }
+
+    .tag {
+      background: rgba(0, 255, 200, 0.12);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 255, 200, 0.35);
+    }
+
+    .prompt-text {
+      font-size: 1rem;
+      white-space: pre-wrap;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: #0a0d0b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #05110e; font-weight: 700; border-color: var(--accent); }
+    .btn.warn { border-color: var(--warn); color: var(--warn); }
+    .btn.danger { border-color: var(--danger); color: var(--danger); }
+
+    .hint-box {
+      background: #14120a;
+      border: 1px dashed var(--warn);
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    .feedback {
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+
+    .feedback.ok { background: rgba(34, 197, 94, 0.12); border: 1px solid var(--ok); color: #bbf7d0; }
+    .feedback.err { background: rgba(215, 27, 58, 0.14); border: 1px solid var(--danger); color: #fecdd3; }
+    .feedback.info { background: rgba(0, 255, 200, 0.08); border: 1px solid var(--accent); color: #ccfbf1; }
+
+    /* 括號診斷區 */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--panel-2);
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: #0a0b0d;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th { background: var(--panel-2); color: var(--accent); }
+
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>CodeMentor DS v1.0</h1>
+        <p>智慧分級提示與實戰打題訓練器 — HTML 前端 × Java HttpServer 後端</p>
+      </div>
+      <div class="status-strip">
+        <div class="badge">已通關 (Set): <strong id="statMastered">0 / 0</strong></div>
+        <div class="badge warn">待複習 (Queue): <strong id="statQueue">0</strong></div>
+        <div class="badge danger">弱點標籤 (TreeSet): <strong id="statWeakness">無</strong></div>
+      </div>
+    </header>
+
+    <div class="conn-bar">
+      <div><span class="dot" id="connDot"></span><span id="connText">正在連線 Java 後端 (http://localhost:8080)...</span></div>
+      <button class="btn danger" onclick="resetAll()">重置練習進度</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="practice">[1] 實戰打題鍛鍊模式</button>
+      <button class="tab-btn" data-tab="diagnose">[2] 程式碼括號與巢狀診斷</button>
+      <button class="tab-btn" data-tab="stats">[3] 作答紀錄與弱點報表</button>
+    </div>
+
+    <!-- 分頁 1：實戰打題 -->
+    <section id="tab-practice" class="panel active">
+      <h2>實戰打題與分級提示（Queue 出題排程 + Map 提示庫 + Stack 復原）</h2>
+      <div class="question-box" id="questionBox">
+        <div class="meta">
+          <span id="qIdLabel">題號：--</span>
+          <span id="qRemainingLabel">剩餘佇列：--</span>
+          <span class="tag" id="qTopicLabel">主題：--</span>
+        </div>
+        <div class="prompt-text" id="qPrompt">載入題目中...</div>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="answerInput" placeholder="輸入答案（例如 30,2），按 Enter 送出" />
+        <button class="btn primary" onclick="submitAnswer()">送出作答</button>
+        <button class="btn warn" onclick="requestHint()">[H] 分級提示</button>
+        <button class="btn" onclick="undoQuestion()">[U] 返回上題</button>
+      </div>
+
+      <div id="hintContainer"></div>
+      <div id="practiceFeedback"></div>
+    </section>
+
+    <!-- 分頁 2：括號與巢狀診斷 -->
+    <section id="tab-diagnose" class="panel">
+      <h2>程式碼括號與巢狀結構診斷（Stack 層級追蹤 + Map 規則表）</h2>
+
+      <div class="drop-zone" id="dropZone">
+        拖曳 <strong>.java</strong> 或 <strong>.txt</strong> 檔案到此處，或點擊下方按鈕選取檔案（支援最後一行輸入 <code>end</code> / <code>END</code> 大小寫皆可）
+      </div>
+
+      <div class="toolbar">
+        <input type="file" id="javaFileInput" accept=".java,.txt" style="display:none" />
+        <button class="btn" onclick="document.getElementById('javaFileInput').click()">選取 .java 檔案</button>
+        <button class="btn" onclick="loadSampleError()">載入錯誤範例</button>
+        <button class="btn" onclick="loadSampleValid()">載入正確範例</button>
+        <button class="btn" onclick="clearCode()">清空</button>
+        <span id="fileInfo" style="color:var(--muted); font-size:0.85rem; margin-left:auto;">尚未載入檔案</span>
+      </div>
+
+      <textarea id="codeInput" placeholder="請貼上欲檢查的 Java 程式碼片段（輸入 end 或 END 皆可結束）..."></textarea>
+
+      <div style="margin-top:12px;">
+        <button class="btn primary" onclick="diagnoseCode()">送交 Java 後端診斷</button>
+      </div>
+
+      <div id="diagResult"></div>
+    </section>
+
+    <!-- 分頁 3：統計報表 -->
+    <section id="tab-stats" class="panel">
+      <h2>作答紀錄與弱點統計報表（ArrayList 歷程明細 + TreeSet 弱點標籤）</h2>
+      <div id="statsSummary" style="margin-bottom:10px; font-size:0.95rem;"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>題號</th>
+            <th>主題</th>
+            <th>作答內容</th>
+            <th>結果</th>
+            <th>提示使用次數</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="6" class="empty">尚無作答紀錄</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const API = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://localhost:8080";
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "stats") refreshState();
+      });
+    });
+
+    document.getElementById("answerInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") submitAnswer();
+    });
+
+    function setConnected(ok, msg) {
+      const dot = document.getElementById("connDot");
+      const txt = document.getElementById("connText");
+      dot.classList.toggle("err", !ok);
+      txt.textContent = msg;
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch(`${API}/api/state`);
+        const data = await res.json();
+        setConnected(true, `已連線 Java 後端 (${API})`);
+
+        document.getElementById("statMastered").textContent = `${data.mastered} / ${data.total}`;
+        document.getElementById("statQueue").textContent = data.queueSize;
+        document.getElementById("statWeakness").textContent =
+          data.weaknessTags.length ? data.weaknessTags.join(", ") : "無";
+
+        document.getElementById("statsSummary").textContent =
+          `目前已通關 ${data.mastered} / ${data.total} 題｜待複習佇列：[${data.queue.join(", ")}]`;
+
+        const tbody = document.getElementById("historyBody");
+        if (!data.history.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty">尚無作答紀錄</td></tr>';
+        } else {
+          tbody.innerHTML = data.history.map((r, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>#${r.questionId}</td>
+              <td>${escapeHtml(r.topic)}</td>
+              <td><code>${escapeHtml(r.userAnswer)}</code></td>
+              <td style="color:${r.correct ? '#22c55e' : '#d71b3a'}; font-weight:700;">
+                ${r.correct ? '✔ 正確' : '✘ 錯誤'}
+              </td>
+              <td>${r.hintsUsed} 次</td>
+            </tr>
+          `).join("");
+        }
+      } catch (err) {
+        setConnected(false, "無法連線 Java 後端，請先啟動 CodeMentorServer.java");
+      }
+    }
+
+    async function loadCurrentQuestion() {
+      try {
+        const res = await fetch(`${API}/api/question/current`);
+        const q = await res.json();
+        document.getElementById("hintContainer").innerHTML = "";
+
+        if (q.done) {
+          document.getElementById("qIdLabel").textContent = "題號：完成";
+          document.getElementById("qRemainingLabel").textContent = "剩餘佇列：0 題";
+          document.getElementById("qTopicLabel").textContent = "狀態：全部通關";
+          document.getElementById("qPrompt").textContent = q.message + " 可點擊右上角「重置練習進度」再來一輪。";
+        } else {
+          document.getElementById("qIdLabel").textContent = `題號：#${q.id}`;
+          document.getElementById("qRemainingLabel").textContent = `剩餘佇列：${q.remaining} 題`;
+          document.getElementById("qTopicLabel").textContent = `主題：${q.topic}`;
+          document.getElementById("qPrompt").textContent = q.prompt;
+        }
+      } catch (err) {
+        document.getElementById("qPrompt").textContent = "連線失敗，請確認 Java 後端已啟動。";
+      }
+    }
+
+    async function requestHint() {
+      const res = await fetch(`${API}/api/question/hint`, { method: "POST" });
+      const data = await res.json();
+      const box = document.createElement("div");
+      box.className = "hint-box";
+      box.textContent = data.hint || data.error;
+      document.getElementById("hintContainer").appendChild(box);
+    }
+
+    async function submitAnswer() {
+      const inputEl = document.getElementById("answerInput");
+      const val = inputEl.value.trim();
+      if (!val) return;
+
+      const res = await fetch(`${API}/api/question/answer`, {
+        method: "POST",
+        body: val
+      });
+      const data = await res.json();
+      const fb = document.getElementById("practiceFeedback");
+      fb.className = "feedback " + (data.correct ? "ok" : "err");
+      fb.textContent = data.message || data.error;
+
+      inputEl.value = "";
+      await refreshState();
+      await loadCurrentQuestion();
+    }
+
+    async function undoQuestion() {
+      const res = await fetch(`${API}/api/question/undo`, { method: "POST" });
+      const data = await res.json();
+      const fb = document.getElementById("practiceFeedback");
+      fb.className = "feedback info";
+      fb.textContent = data.message;
+      await refreshState();
+      await loadCurrentQuestion();
+    }
+
+    async function resetAll() {
+      await fetch(`${API}/api/reset`, { method: "POST" });
+      document.getElementById("practiceFeedback").textContent = "";
+      document.getElementById("practiceFeedback").className = "";
+      await refreshState();
+      await loadCurrentQuestion();
+    }
+
+    const fileInput = document.getElementById("javaFileInput");
+    const dropZone = document.getElementById("dropZone");
+
+    fileInput.addEventListener("change", e => {
+      if (e.target.files.length) readFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener("dragover", e => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]);
+    });
+
+    async function readFile(file) {
+      const text = await file.text();
+      document.getElementById("codeInput").value = text;
+      const lines = text.split(/\r?\n/).length;
+      document.getElementById("fileInfo").textContent = `已載入：${file.name}（${lines} 行）`;
+    }
+
+    function loadSampleError() {
+      document.getElementById("codeInput").value =
+`public void check(int x) {
+    if (x > 0) {
+        System.out.println(arr[0);
+}
+end`;
+      document.getElementById("fileInfo").textContent = "已載入：錯誤範例（第 3 行缺 ]）";
+    }
+
+    function loadSampleValid() {
+      document.getElementById("codeInput").value =
+`public int sum(int[] nums) {
+    int total = 0;
+    for (int i = 0; i < nums.length; i++) {
+        total += nums[i];
+    }
+    return total;
+}
+END`;
+      document.getElementById("fileInfo").textContent = "已載入：正確範例";
+    }
+
+    function clearCode() {
+      document.getElementById("codeInput").value = "";
+      document.getElementById("diagResult").innerHTML = "";
+      document.getElementById("fileInfo").textContent = "尚未載入檔案";
+    }
+
+    async function diagnoseCode() {
+      const code = document.getElementById("codeInput").value;
+      if (!code.trim()) return;
+      try {
+        const res = await fetch(`${API}/api/diagnose`, {
+          method: "POST",
+          body: code
+        });
+        const r = await res.json();
+        const box = document.getElementById("diagResult");
+        box.className = "feedback " + (r.ok ? "ok" : "err");
+        box.innerHTML =
+          `<strong>${r.ok ? "✔" : "⚠"} ${escapeHtml(r.title)}</strong><br>` +
+          (r.line > 0 ? `錯誤位置：第 ${r.line} 行<br>` : "") +
+          `診斷說明：${escapeHtml(r.reason)}<br>` +
+          `輔助建議：${escapeHtml(r.suggestion)}`;
+      } catch (err) {
+        const box = document.getElementById("diagResult");
+        box.className = "feedback err";
+        box.textContent = "無法連線 Java 後端，請確認 CodeMentorServer.java 正在執行。";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    refreshState();
+    loadCurrentQuestion();
+  </script>
+</body>
+</html>
